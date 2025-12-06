@@ -1,0 +1,75 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>التقاط صورة - بموافقتك</title>
+  </head>
+  <body>
+    <h2>التقاط صورة</h2>
+
+    <p>بإرسالك للصورة أنت توافق صراحة على تخزينها واستخدامها لغرض: <strong>مثال: تسجيل مسابقة</strong>.</p>
+
+    <video id="video" autoplay playsinline width="320" height="240"></video>
+    <canvas id="canvas" width="320" height="240" style="display:none;"></canvas>
+
+    <div>
+      <button id="start">فتح الكاميرا</button>
+      <button id="snap" disabled>التقاط</button>
+      <button id="upload" disabled>رفع الصورة</button>
+    </div>
+
+    <img id="preview" alt="preview" style="display:block;margin-top:10px;max-width:320px;">
+
+    <script>
+      const startBtn = document.getElementById('start');
+      const snapBtn = document.getElementById('snap');
+      const uploadBtn = document.getElementById('upload');
+      const video = document.getElementById('video');
+      const canvas = document.getElementById('canvas');
+      const preview = document.getElementById('preview');
+      let stream;
+
+      startBtn.onclick = async () => {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ video: true });
+          video.srcObject = stream;
+          snapBtn.disabled = false;
+        } catch (err) {
+          alert('لم نستطع فتح الكاميرا: ' + err.message);
+        }
+      };
+
+      snapBtn.onclick = () => {
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+        preview.src = dataUrl;
+        uploadBtn.disabled = false;
+      };
+
+      uploadBtn.onclick = async () => {
+        // تأكد إن المستخدم وافق: هنا مثال بسيط يطلب تأكيد نهائي
+        if (!confirm('هل أنت متأكد أنك توافق على رفع الصورة؟')) return;
+
+        const dataUrl = preview.src;
+        const blob = await (await fetch(dataUrl)).blob();
+        const form = new FormData();
+        form.append('photo', blob, 'photo.jpg');
+
+        try {
+          const res = await fetch('/upload', {
+            method: 'POST',
+            body: form
+          });
+          if (res.ok) {
+            alert('تم رفع الصورة بنجاح');
+          } else {
+            alert('فشل الرفع');
+          }
+        } catch (err) {
+          alert('خطأ في الاتصال بالسيرفر: ' + err.message);
+        }
+      };
+    </script>
+  </body>
+</html>
